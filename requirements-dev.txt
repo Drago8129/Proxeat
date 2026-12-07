@@ -1,0 +1,5 @@
+# Only needed on your laptop to build the data file / run the benchmark.
+# NOT needed on Streamlit Cloud (keeps the deployed app lean).
+-r requirements.txt
+duckdb>=0.10.0
+matplotlib>=3.7.0

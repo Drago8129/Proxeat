@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap');
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .wrap { padding: 2px 1px 4px; }
+  .gps-btn {
+    width: 100%;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 245, 255, 0.45);
+    background: linear-gradient(135deg, rgba(255, 45, 120, 0.16), rgba(0, 245, 255, 0.12)), #131324;
+    color: #f4f4fb;
+    font: 600 13.5px/1.2 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(0, 245, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .gps-btn:hover:not(:disabled) {
+    border-color: #FF2D78;
+    box-shadow: 0 0 18px rgba(255, 45, 120, 0.38), 0 0 8px rgba(0, 245, 255, 0.25);
+    transform: translateY(-1px);
+  }
+  .gps-btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  .gps-btn:disabled {
+    opacity: 0.72;
+    cursor: wait;
+  }
+  .pin {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 6px rgba(255, 45, 120, 0.7));
+  }
+  .gps-btn.loading .pin {
+    animation: pulse 1s ease-in-out infinite;
+  }
+  .msg {
+    margin-top: 5px;
+    font-size: 11.5px;
+    color: #ff6b9d;
+    text-align: center;
+    min-height: 0;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.18); opacity: 0.65; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button id="btn" class="gps-btn" type="button" title="Use your browser GPS location">
+    <svg class="pin" viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="pinGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FF2D78" />
+          <stop offset="100%" stop-color="#00F5FF" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#pinGrad)" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+    </svg>
+    <span id="lbl">Use My Location</span>
+  </button>
+  <div id="msg" class="msg"></div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById("btn");
+  var lbl = document.getElementById("lbl");
+  var msg = document.getElementById("msg");
+  var didAuto = false;
+
+  function send(type, data) {
+    window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, data || {}), "*");
+  }
+
+  function resize() {
+    send("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight });
+  }
+
+  function requestLocation(isAuto) {
+    msg.textContent = "";
+    if (!navigator.geolocation) {
+      if (!isAuto) {
+        msg.textContent = "Geolocation is not supported in this browser.";
+      }
+      resize();
+      return;
+    }
+    btn.disabled = true;
+    btn.classList.add("loading");
+    lbl.textContent = "Locating...";
+    resize();
+
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        btn.disabled = false;
+        btn.classList.remove("loading");
+        lbl.textContent = "Use My Location";
+        resize();
+        send("streamlit:setComponentValue", {
+          value: {
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            auto: !!isAuto,
+            ts: Date.now()
+          },
+          dataType: "json"
+        });
+      },
+      function (err) {
+        btn.disabled = false;
+        btn.classList.remove("loading");
+        lbl.textContent = "Use My Location";
+        if (!isAuto) {
+          msg.textContent = err && err.code === 1 ? "Location permission denied." : "Could not get GPS location.";
+        }
+        resize();
+      },
+      { enableHighAccuracy: !isAuto, timeout: 10000, maximumAge: 60000 }
+    );
+  }
+
+  window.addEventListener("message", function (ev) {
+    if (ev.data && ev.data.type === "streamlit:render") {
+      if (ev.data.args && ev.data.args.auto_locate && !didAuto) {
+        didAuto = true;
+        requestLocation(true);
+      }
+      resize();
+    }
+  });
+
+  btn.addEventListener("click", function () {
+    requestLocation(false);
+  });
+
+  send("streamlit:componentReady", { apiVersion: 1 });
+  resize();
+})();
+</script>
+</body>
+</html>

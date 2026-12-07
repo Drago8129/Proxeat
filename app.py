@@ -140,6 +140,32 @@ def get_city_centers(_eng):
     return t.label.tolist(), {r.label: (float(r.lat), float(r.lon)) for r in t.itertuples()}
 
 
+@st.cache_data(show_spinner=False)
+def get_all_cities(_eng):
+    """Full city index (all cities/towns in dataset) for sidebar city search."""
+    t = _eng.city_table().copy()
+    t["label"] = np.where(t.country.isin(["--", ""]), t.city, t.city + ", " + t.country)
+    t["lc"] = t["label"].str.lower()
+    t = t.sort_values("n", ascending=False).drop_duplicates("lc").reset_index(drop=True)
+    return t[["label", "lc", "lat", "lon", "n"]]
+
+
+def search_cities(cities_df, q: str, limit: int = 8):
+    toks = [tok for tok in q.lower().split() if tok]
+    if not toks:
+        return cities_df.iloc[0:0]
+    mask = np.ones(len(cities_df), dtype=bool)
+    lc = cities_df["lc"]
+    for tok in toks:
+        mask &= lc.str.contains(tok, regex=False, na=False).to_numpy()
+    hits = cities_df[mask]
+    if hits.empty:
+        return hits
+    q_low = " ".join(toks)
+    starts = hits["lc"].str.startswith(q_low, na=False).to_numpy()
+    return hits.assign(_s=starts).sort_values(["_s", "n"], ascending=[False, False]).head(limit)
+
+
 @st.cache_data(show_spinner=False, ttl=3600)
 def get_route(lat1, lon1, lat2, lon2):
     return get_route_data(lat1, lon1, lat2, lon2)
@@ -160,6 +186,11 @@ def clear_sel():
 
 def set_location_to(lat, lon, label):
     st.session_state.update(user_lat=float(lat), user_lon=float(lon), loc_label=label, sel_idx=None)
+
+
+def jump_to_searched_city(lat, lon, label):
+    set_location_to(lat, lon, label)
+    st.session_state["city_q"] = ""
 
 
 def on_city_change():
@@ -204,6 +235,20 @@ with st.sidebar:
         options = [cur] + options
     st.session_state["city_sel"] = cur
     st.selectbox("Jump to City", options, key="city_sel", on_change=on_city_change)
+    city_q = st.text_input("Search any city", placeholder="Search any city or town…", key="city_q").strip()
+    if city_q:
+        city_hits = search_cities(get_all_cities(ENG), city_q)
+        if city_hits.empty:
+            st.caption("No matching city found.")
+        else:
+            for idx_c, r in enumerate(city_hits.itertuples()):
+                st.button(
+                    f"{r.label}  ·  {fmt_count(int(r.n))}",
+                    key=f"city_hit_{idx_c}_{r.label}",
+                    use_container_width=True,
+                    on_click=jump_to_searched_city,
+                    args=(float(r.lat), float(r.lon), r.label),
+                )
     st.markdown(
         f'<div class="loc-chip"><b>{html.escape(cur)}</b><br>'
         f'<span>{st.session_state["user_lat"]:.5f}, {st.session_state["user_lon"]:.5f}</span></div>',

@@ -28,8 +28,11 @@ st.markdown(T.CSS, unsafe_allow_html=True)
 
 # splash: shown on first load (and preserved during background auto-GPS resolution)
 _splash_slot = st.empty()
+_splash_js_slot = st.empty()
 if not st.session_state.get("splash_done"):
     _splash_slot.markdown(T.SPLASH_HTML, unsafe_allow_html=True)
+    with _splash_js_slot:
+        components.html(T.SPLASH_JS, height=0)
 
 DEFAULT_LOC = (9.9316, 76.2673, "Kochi, IN")
 PRICE_OPTS = ["Any", "$ Budget", "$$ Moderate", "$$$ Upscale", "$$$$ Luxury"]
@@ -191,6 +194,7 @@ with st.sidebar:
             set_location_to(pair[0], pair[1], "My GPS location")
     if not _is_auto_gps and st.session_state.get("_splash_shown_once"):
         _splash_slot.empty()
+        _splash_js_slot.empty()
         st.session_state["splash_done"] = True
     st.session_state["_splash_shown_once"] = True
 

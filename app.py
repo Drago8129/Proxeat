@@ -337,6 +337,12 @@ with map_col:
         st.caption("No venue in the 1,000 nearest passed your filters - showing the nearest instead.")
     with st.expander("About & BallTree Metadata"):
         st.markdown(
+            '<div class="about-note">'
+            '<div><b>Disclaimer:</b> This project is to study about BallTree and spatial indexing.</div>'
+            '<div class="dev">Developed by <span>Devanand Sajeev</span></div>'
+            '</div>',
+            unsafe_allow_html=True)
+        st.markdown(
             "Proxeat indexes every restaurant's coordinates in a **BallTree** with the **haversine** metric. "
             "Nearest-neighbour, top-K and radius queries touch only a few tree nodes instead of scanning "
             "all rows, so they stay in the millisecond range as the dataset grows. Names and details are "
@@ -415,3 +421,10 @@ with list_col:
                 card("range", r)
         if rng_total > 20:
             st.caption(f"+{fmt_count(max(rng_total - 20 - len(shown), 0))} more within range.")
+
+st.markdown(
+    '<div class="footer-note">'
+    '<span><b>Disclaimer:</b> This project is to study about BallTree and spatial indexing.</span>'
+    '<span class="dev">Developed by Devanand Sajeev</span>'
+    '</div>',
+    unsafe_allow_html=True)

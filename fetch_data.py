@@ -30,8 +30,8 @@ STAC_CATALOG = "https://stac.overturemaps.org/catalog.json"
 # Overture `categories.primary` values look like restaurant, indian_restaurant,
 # cafe, coffee_shop, fast_food_restaurant, bakery, pizza_restaurant ...
 FOOD_REGEX = (r"(restaurant|cafe|coffee|bakery|fast_food|diner|food_court|bistro|canteen|"
-              r"pizza|burger|sandwich|tea_room|juice|ice_cream|dessert|sweet_shop|snack|dhaba|biryani)")
-EXCLUDE_REGEX = r"(supply|equipment|consult|school|training|wholesale|machinery|store_supply)"
+              r"pizza|burger|sandwich|tea_room|juice|ice_cream|dessert|sweet_shop|snack|dhaba|biryani|hotel)")
+EXCLUDE_REGEX = r"(supply|equipment|consult|school|training|wholesale|machinery|store_supply|pet_hotel|dog_hotel|cat_hotel)"
 STRICT_REGEX = r"restaurant"
 INDIA_BBOX = (68.0, 6.0, 98.0, 38.0)  # lon_min, lat_min, lon_max, lat_max
 
